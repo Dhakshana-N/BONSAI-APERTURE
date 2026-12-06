@@ -24,11 +24,16 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           type="button"
           onPointerDown={(e) => {
             e.preventDefault();
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              // ignore if synthetic pointer
+            }
             onLeft(true);
           }}
           onPointerUp={() => onLeft(false)}
-          onPointerLeave={() => onLeft(false)}
           onPointerCancel={() => onLeft(false)}
+          onLostPointerCapture={() => onLeft(false)}
           className="w-14 h-14 rounded-2xl bg-[#1a241d]/85 active:bg-[#e8b954] active:text-[#1a1812] border border-[#e4bc67]/40 text-[#f5f2e6] flex items-center justify-center shadow-lg touch-none select-none"
           aria-label="Move Left"
         >
@@ -39,11 +44,16 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           type="button"
           onPointerDown={(e) => {
             e.preventDefault();
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              // ignore if synthetic pointer
+            }
             onRight(true);
           }}
           onPointerUp={() => onRight(false)}
-          onPointerLeave={() => onRight(false)}
           onPointerCancel={() => onRight(false)}
+          onLostPointerCapture={() => onRight(false)}
           className="w-14 h-14 rounded-2xl bg-[#1a241d]/85 active:bg-[#e8b954] active:text-[#1a1812] border border-[#e4bc67]/40 text-[#f5f2e6] flex items-center justify-center shadow-lg touch-none select-none"
           aria-label="Move Right"
         >
@@ -73,11 +83,16 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           type="button"
           onPointerDown={(e) => {
             e.preventDefault();
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              // ignore if synthetic pointer
+            }
             onJump(true);
           }}
           onPointerUp={() => onJump(false)}
-          onPointerLeave={() => onJump(false)}
           onPointerCancel={() => onJump(false)}
+          onLostPointerCapture={() => onJump(false)}
           className="w-16 h-16 rounded-2xl bg-[#2a5c3f]/90 active:bg-[#499464] border border-[#a7f3d0]/45 text-white font-bold flex flex-col items-center justify-center shadow-lg touch-none select-none"
           aria-label="Jump"
         >

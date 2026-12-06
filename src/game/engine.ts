@@ -89,8 +89,9 @@ export class BonsaiGameEngine {
   private apertureModal: ApertureModalState | null = null;
   private apertureCloseTimer: number = 0;
 
-  // Input state: separate held vs edge-triggered
-  private heldKeys = new Set<string>();
+  // Input state: separate held vs edge-triggered with last-pressed horizontal priority
+  private heldKeys = new Set<'left' | 'right' | 'up' | 'down' | 'jump'>();
+  private lastHorizontalDir: -1 | 1 = 1;
   private touchHeld = {
     left: false,
     right: false,
@@ -121,6 +122,8 @@ export class BonsaiGameEngine {
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('blur', this.handleBlur);
+    window.addEventListener('contextmenu', this.handleBlur);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
 
     this.lastTimestamp = performance.now();
     this.rafId = requestAnimationFrame(this.loop);
@@ -139,6 +142,8 @@ export class BonsaiGameEngine {
       window.removeEventListener('keydown', this.handleKeyDown);
       window.removeEventListener('keyup', this.handleKeyUp);
       window.removeEventListener('blur', this.handleBlur);
+      window.removeEventListener('contextmenu', this.handleBlur);
+      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
       this.sound.stopMusic();
       this.canvas = null;
       this.ctx = null;
@@ -282,11 +287,19 @@ export class BonsaiGameEngine {
   public setTouchLeft(pressed: boolean): void {
     this.sound.unlock();
     this.touchHeld.left = pressed;
+    if (pressed) {
+      this.touchHeld.right = false;
+      this.lastHorizontalDir = -1;
+    }
   }
 
   public setTouchRight(pressed: boolean): void {
     this.sound.unlock();
     this.touchHeld.right = pressed;
+    if (pressed) {
+      this.touchHeld.left = false;
+      this.lastHorizontalDir = 1;
+    }
   }
 
   public setTouchJump(pressed: boolean): void {
@@ -569,34 +582,69 @@ export class BonsaiGameEngine {
     this.clearHeldInputs();
   };
 
+  private handleVisibilityChange = (): void => {
+    if (document.hidden) {
+      this.clearHeldInputs();
+    }
+  };
+
+  private mapKeyToAction(e: KeyboardEvent): 'left' | 'right' | 'up' | 'down' | 'jump' | null {
+    const code = e.code;
+    const key = e.key;
+    if (code === 'ArrowLeft' || key === 'ArrowLeft' || code === 'KeyA' || key === 'a' || key === 'A') {
+      return 'left';
+    }
+    if (code === 'ArrowRight' || key === 'ArrowRight' || code === 'KeyD' || key === 'd' || key === 'D') {
+      return 'right';
+    }
+    if (code === 'ArrowUp' || key === 'ArrowUp' || code === 'KeyW' || key === 'w' || key === 'W') {
+      return 'up';
+    }
+    if (code === 'ArrowDown' || key === 'ArrowDown' || code === 'KeyS' || key === 's' || key === 'S') {
+      return 'down';
+    }
+    if (code === 'Space' || key === ' ') {
+      return 'jump';
+    }
+    return null;
+  }
+
   private handleKeyDown = (e: KeyboardEvent): void => {
     const code = e.code;
+    const key = e.key;
+    const action = this.mapKeyToAction(e);
 
-    // Prevent page scrolling with game keys
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(code)) {
+    // Prevent page scrolling or focused-button re-triggering with game keys
+    if (
+      action === 'left' ||
+      action === 'right' ||
+      action === 'up' ||
+      action === 'down' ||
+      action === 'jump'
+    ) {
       e.preventDefault();
     }
 
     this.sound.unlock();
 
     if (this.gameState === GameState.START) {
-      if (code === 'Enter' || code === 'Space') {
+      if (code === 'Enter' || key === 'Enter' || action === 'jump') {
         this.startLevel(1, false);
       }
       return;
     }
 
     if (this.gameState === GameState.HOW_TO_PLAY) {
-      if (code === 'Escape') this.closeHowToPlay();
+      if (code === 'Escape' || key === 'Escape') this.closeHowToPlay();
       return;
     }
 
     if (this.gameState === GameState.LEVEL_SELECT) {
-      if (code === 'Escape') this.closeLevelSelect();
+      if (code === 'Escape' || key === 'Escape') this.closeLevelSelect();
       return;
     }
 
-    if (code === 'Escape') {
+    if (code === 'Escape' || key === 'Escape') {
       if (this.gameState === GameState.PLAYING || this.gameState === GameState.PAUSED) {
         this.togglePause();
       }
@@ -605,18 +653,26 @@ export class BonsaiGameEngine {
 
     if (this.gameState !== GameState.PLAYING) return;
 
-    if (!this.heldKeys.has(code)) {
-      if (code === 'Space') this.jumpJustPressed = true;
-      if (code === 'ArrowUp' || code === 'KeyW') this.interactJustPressed = true;
-      if (code === 'KeyE' || (this.apertureModal && code === 'Enter')) {
-        this.captureJustPressed = true;
+    if (action) {
+      if (!this.heldKeys.has(action)) {
+        if (action === 'jump') this.jumpJustPressed = true;
+        if (action === 'up') this.interactJustPressed = true;
+        if (action === 'left') this.lastHorizontalDir = -1;
+        if (action === 'right') this.lastHorizontalDir = 1;
       }
+      this.heldKeys.add(action);
     }
-    this.heldKeys.add(code);
+
+    if (!e.repeat && (code === 'KeyE' || key === 'e' || key === 'E' || (this.apertureModal && (code === 'Enter' || key === 'Enter')))) {
+      this.captureJustPressed = true;
+    }
   };
 
   private handleKeyUp = (e: KeyboardEvent): void => {
-    this.heldKeys.delete(e.code);
+    const action = this.mapKeyToAction(e);
+    if (action) {
+      this.heldKeys.delete(action);
+    }
   };
 
   // --- Main Game Loop ---
@@ -705,16 +761,25 @@ export class BonsaiGameEngine {
       this.player.invulnTimer = Math.max(0, this.player.invulnTimer - dt);
     }
 
-    const left = this.heldKeys.has('ArrowLeft') || this.heldKeys.has('KeyA') || this.touchHeld.left;
-    const right = this.heldKeys.has('ArrowRight') || this.heldKeys.has('KeyD') || this.touchHeld.right;
-    const jumpHeld = this.heldKeys.has('Space') || this.touchHeld.jump;
+    const left = this.heldKeys.has('left') || this.touchHeld.left;
+    const right = this.heldKeys.has('right') || this.touchHeld.right;
+    const jumpHeld = this.heldKeys.has('jump') || this.touchHeld.jump;
+
+    // Last-pressed horizontal direction wins if both keys overlap briefly
+    let moveDir: -1 | 0 | 1 = 0;
+    if (left && right) {
+      moveDir = this.lastHorizontalDir;
+    } else if (right) {
+      moveDir = 1;
+    } else if (left) {
+      moveDir = -1;
+    }
 
     const phys = stepPlayerPhysics(
       this.player,
       this.level.platforms,
       {
-        left,
-        right,
+        moveDir,
         jumpJustPressed: this.jumpJustPressed,
         jumpHeld,
       },
@@ -875,20 +940,25 @@ export class BonsaiGameEngine {
     const alignSpeed = 58;
     let changed = false;
 
-    if (this.heldKeys.has('ArrowUp') || this.heldKeys.has('KeyW')) {
+    if (this.heldKeys.has('up')) {
       modal.currentSize = Math.min(95, modal.currentSize + sizeSpeed * dt);
       changed = true;
     }
-    if (this.heldKeys.has('ArrowDown') || this.heldKeys.has('KeyS')) {
+    if (this.heldKeys.has('down')) {
       modal.currentSize = Math.max(20, modal.currentSize - sizeSpeed * dt);
       changed = true;
     }
-    if (this.heldKeys.has('ArrowLeft') || this.heldKeys.has('KeyA')) {
+    if (this.heldKeys.has('left') && !this.heldKeys.has('right')) {
       modal.currentAlign = Math.max(-75, modal.currentAlign - alignSpeed * dt);
       changed = true;
-    }
-    if (this.heldKeys.has('ArrowRight') || this.heldKeys.has('KeyD')) {
+    } else if (this.heldKeys.has('right') && !this.heldKeys.has('left')) {
       modal.currentAlign = Math.min(75, modal.currentAlign + alignSpeed * dt);
+      changed = true;
+    } else if (this.heldKeys.has('left') && this.heldKeys.has('right')) {
+      modal.currentAlign = Math.max(
+        -75,
+        Math.min(75, modal.currentAlign + this.lastHorizontalDir * alignSpeed * dt)
+      );
       changed = true;
     }
 

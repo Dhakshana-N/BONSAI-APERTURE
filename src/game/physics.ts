@@ -43,7 +43,7 @@ export interface PhysicsStepResult {
 export function stepPlayerPhysics(
   player: PlayerState,
   platforms: Platform[],
-  input: { left: boolean; right: boolean; jumpJustPressed: boolean; jumpHeld: boolean },
+  input: { moveDir: -1 | 0 | 1; jumpJustPressed: boolean; jumpHeld: boolean },
   worldWidth: number,
   worldHeight: number,
   dt: number
@@ -53,17 +53,19 @@ export function stepPlayerPhysics(
 
   const wasGrounded = player.grounded;
 
-  // Horizontal movement with crisp acceleration & deceleration
-  const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  // Horizontal movement with snappy turnaround so pressing Right never drifts Left
+  const moveDir = input.moveDir;
   if (moveDir !== 0) {
     player.facing = moveDir > 0 ? 1 : -1;
-    const accel = player.grounded ? MOVE_ACCEL : AIR_ACCEL;
+    const isReversing = player.vx !== 0 && Math.sign(player.vx) !== moveDir;
+    const baseAccel = player.grounded ? MOVE_ACCEL : AIR_ACCEL;
+    const accel = isReversing ? baseAccel * 3.4 : baseAccel;
     player.vx += moveDir * accel * dt;
     if (Math.abs(player.vx) > MAX_RUN_SPEED) {
       player.vx = Math.sign(player.vx) * MAX_RUN_SPEED;
     }
   } else {
-    const decel = player.grounded ? MOVE_DECEL : MOVE_DECEL * 0.45;
+    const decel = player.grounded ? MOVE_DECEL : MOVE_DECEL * 0.55;
     if (Math.abs(player.vx) <= decel * dt) {
       player.vx = 0;
     } else {
@@ -102,7 +104,22 @@ export function stepPlayerPhysics(
   // Apply gravity
   player.vy = Math.min(MAX_FALL_SPEED, player.vy + GRAVITY * dt);
 
-  // Move horizontally and resolve X collisions
+  // If a rising moving platform moved slightly up into the player's feet before this step,
+  // lift the player cleanly onto its top surface BEFORE horizontal collision checks
+  if (player.vy >= 0) {
+    for (const plat of platforms) {
+      if (
+        player.x + player.w > plat.x + 2 &&
+        player.x < plat.x + plat.w - 2 &&
+        player.y + player.h >= plat.y &&
+        player.y + player.h <= plat.y + 18 + Math.abs((plat.vy ?? 0) * dt)
+      ) {
+        player.y = plat.y - player.h;
+      }
+    }
+  }
+
+  // Move horizontally and resolve genuine side-wall X collisions only
   player.x += player.vx * dt;
   if (player.x < 12) {
     player.x = 12;
@@ -113,14 +130,19 @@ export function stepPlayerPhysics(
   }
 
   for (const plat of platforms) {
-    if (rectsOverlap(player, plat)) {
-      if (player.vx > 0) {
-        player.x = plat.x - player.w;
-        player.vx = 0;
-      } else if (player.vx < 0) {
-        player.x = plat.x + plat.w;
-        player.vx = 0;
-      }
+    if (!rectsOverlap(player, plat)) continue;
+    // Do not push horizontally if the player is merely grazing the top landing lip of a platform
+    const feetDepthIntoTop = player.y + player.h - plat.y;
+    if (feetDepthIntoTop <= 14) continue;
+    // Thin wooden/stone bridges allow jumping smoothly past their sides without snapping backward
+    if ((plat.kind === 'wood' || plat.kind === 'stone') && plat.h <= 30) continue;
+
+    if (player.vx > 0) {
+      player.x = plat.x - player.w;
+      player.vx = 0;
+    } else if (player.vx < 0) {
+      player.x = plat.x + plat.w;
+      player.vx = 0;
     }
   }
 
@@ -131,15 +153,16 @@ export function stepPlayerPhysics(
 
   for (const plat of platforms) {
     if (rectsOverlap(player, plat)) {
-      if (player.vy >= 0 && prevBottom <= plat.y + 18 + Math.max(0, (plat.vy ?? 0) * dt)) {
+      const topTolerance = 18 + Math.abs((plat.vy ?? 0) * dt);
+      if (player.vy >= 0 && prevBottom <= plat.y + topTolerance) {
         player.y = plat.y - player.h;
         player.vy = 0;
         player.grounded = true;
-        // Carry player with moving platform
+        // Carry player smoothly with moving platform
         if (plat.vx) {
           player.x = Math.max(12, Math.min(worldWidth - 12 - player.w, player.x + plat.vx * dt));
         }
-      } else if (player.vy < 0) {
+      } else if (player.vy < 0 && plat.kind !== 'wood' && plat.kind !== 'stone') {
         player.y = plat.y + plat.h;
         player.vy = 0;
       }
