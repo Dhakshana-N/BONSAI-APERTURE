@@ -1,5 +1,5 @@
 import React from 'react';
-import { UISnapshot } from '../game/types';
+import { TOTAL_LEVELS, UISnapshot } from '../game/types';
 import {
   AlertTriangle,
   Aperture,
@@ -51,7 +51,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             ·
           </span>
           <span className="text-xs sm:text-sm font-medium text-[#e4e1d4] whitespace-nowrap truncate">
-            Level {snapshot.levelId}: {snapshot.levelName}
+            Level {snapshot.levelId}/{TOTAL_LEVELS}: {snapshot.levelName}
           </span>
           <span className="hidden sm:inline text-white/25" aria-hidden="true">
             ·

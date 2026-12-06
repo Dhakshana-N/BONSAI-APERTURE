@@ -1,5 +1,6 @@
 import React from 'react';
-import { GameState, UISnapshot } from '../game/types';
+import { LEVEL_SUMMARIES } from '../game/levels';
+import { GameState, LevelId, TOTAL_LEVELS, UISnapshot } from '../game/types';
 import {
   Aperture,
   BookOpen,
@@ -14,7 +15,7 @@ import {
 
 interface GameModalsProps {
   snapshot: UISnapshot;
-  onPlayLevel: (levelId: 1 | 2) => void;
+  onPlayLevel: (levelId: LevelId) => void;
   onResume: () => void;
   onRestart: () => void;
   onNextLevel: () => void;
@@ -234,11 +235,16 @@ export const GameModals: React.FC<GameModalsProps> = ({
   if (gameState === GameState.LEVEL_SELECT) {
     return (
       <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#101612]/80">
-        <div className="w-full max-w-xl rounded-2xl bg-[#1c261f] border border-[#d8b062]/35 shadow-2xl text-[#f5f2e6] overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-            <h2 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
-              Select Garden Level
-            </h2>
+        <div className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-[#1c261f] border border-[#d8b062]/35 shadow-2xl text-[#f5f2e6] overflow-hidden">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
+            <div>
+              <h2 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
+                Select Garden Level
+              </h2>
+              <p className="text-xs text-[#c7c3b4] mt-0.5">
+                {TOTAL_LEVELS} Miniature Terraces · Choose any garden to play
+              </p>
+            </div>
             <button
               type="button"
               onClick={onCloseLevelSelect}
@@ -249,48 +255,32 @@ export const GameModals: React.FC<GameModalsProps> = ({
             </button>
           </div>
 
-          <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <button
-              type="button"
-              onClick={() => onPlayLevel(1)}
-              className="text-left p-5 rounded-xl bg-white/6 hover:bg-white/12 border border-[#e4bc67]/30 hover:border-[#e4bc67] transition-all cursor-pointer flex flex-col justify-between gap-4"
-            >
-              <div>
-                <p className="text-xs font-medium text-[#e4bc67]">Level 1 · 120 Seconds</p>
-                <h3 className="mt-1 text-xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
-                  Beginner Garden
-                </h3>
-                <p className="mt-2 text-xs text-[#d6d2c4] leading-relaxed">
-                  Morning Moss Terrace. Learn jumping, capture the Windswept Pine silhouette, and
-                  time your crossing past a colour-coded barrier.
-                </p>
-              </div>
-              <div className="flex items-center justify-between text-xs font-semibold text-[#9be2a8]">
-                <span>1 Target Silhouette</span>
-                <span>Play →</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onPlayLevel(2)}
-              className="text-left p-5 rounded-xl bg-white/6 hover:bg-white/12 border border-[#e4bc67]/30 hover:border-[#e4bc67] transition-all cursor-pointer flex flex-col justify-between gap-4"
-            >
-              <div>
-                <p className="text-xs font-medium text-[#e4bc67]">Level 2 · 150 Seconds</p>
-                <h3 className="mt-1 text-xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
-                  Advanced Garden
-                </h3>
-                <p className="mt-2 text-xs text-[#d6d2c4] leading-relaxed">
-                  Twin Lantern Sanctuary. Navigate split pathways, moving cedar rafts, three
-                  cycling barriers, and capture two unique silhouettes.
-                </p>
-              </div>
-              <div className="flex items-center justify-between text-xs font-semibold text-[#f3c46b]">
-                <span>2 Target Silhouettes</span>
-                <span>Play →</span>
-              </div>
-            </button>
+          <div className="p-5 sm:p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {LEVEL_SUMMARIES.map((lvl) => (
+              <button
+                key={lvl.id}
+                type="button"
+                onClick={() => onPlayLevel(lvl.id)}
+                className="text-left p-4 rounded-xl bg-white/6 hover:bg-white/12 border border-[#e4bc67]/28 hover:border-[#e4bc67] transition-all cursor-pointer flex flex-col justify-between gap-3"
+              >
+                <div>
+                  <p className="text-xs font-medium text-[#e4bc67] tabular-nums">
+                    Level {lvl.id} · {lvl.timeLimit}s · {lvl.difficulty}
+                  </p>
+                  <h3 className="mt-1 text-lg font-bold leading-snug" style={{ fontFamily: 'var(--font-display)' }}>
+                    {lvl.name}
+                  </h3>
+                  <p className="text-[11px] font-medium text-[#b9dec0] mt-0.5">{lvl.subtitle}</p>
+                  <p className="mt-2 text-xs text-[#d6d2c4] leading-relaxed">{lvl.description}</p>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs font-semibold text-[#f3c46b]">
+                  <span>
+                    {lvl.targets} {lvl.targets === 1 ? 'Silhouette' : 'Silhouettes'}
+                  </span>
+                  <span>Play →</span>
+                </div>
+              </button>
+            ))}
           </div>
         </div>
       </div>
@@ -352,23 +342,26 @@ export const GameModals: React.FC<GameModalsProps> = ({
     );
   }
 
-  // 5. LEVEL COMPLETED (Level 1)
+  // 5. LEVEL COMPLETED (Levels 1 through 4)
   if (gameState === GameState.LEVEL_COMPLETED) {
     const b = snapshot.levelScore;
+    const nextSummary = LEVEL_SUMMARIES.find((l) => l.id === snapshot.levelId + 1);
     return (
       <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#101612]/80">
         <div className="w-full max-w-md rounded-2xl bg-[#1c261f] border border-[#6ee7b7]/45 shadow-2xl p-6 text-center text-[#f5f2e6]">
           <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center">
             <Aperture className="w-6 h-6 text-emerald-300" />
           </div>
-          <p className="mt-3 text-xs font-semibold text-emerald-300">Level 1 Complete</p>
+          <p className="mt-3 text-xs font-semibold text-emerald-300">
+            Level {snapshot.levelId} of {TOTAL_LEVELS} Complete
+          </p>
           <h2 className="mt-1 text-3xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
-            Garden Terrace Cleared
+            {snapshot.levelName} Cleared
           </h2>
 
           <div className="mt-5 rounded-xl bg-black/25 border border-white/10 p-4 text-sm space-y-2 tabular-nums">
             <div className="flex justify-between">
-              <span className="text-[#c7c3b4]">Silhouette Capture</span>
+              <span className="text-[#c7c3b4]">Silhouette Captures</span>
               <span className="font-mono font-semibold text-white">+{b.captures}</span>
             </div>
             <div className="flex justify-between">
@@ -395,7 +388,9 @@ export const GameModals: React.FC<GameModalsProps> = ({
               onClick={onNextLevel}
               className="w-full py-3.5 px-5 rounded-xl bg-[#e8b954] hover:bg-[#f2ca70] text-[#1a1812] font-bold text-sm cursor-pointer"
             >
-              Continue to Level 2: Advanced Garden →
+              {nextSummary
+                ? `Continue to Level ${nextSummary.id}: ${nextSummary.name} →`
+                : 'Next Level →'}
             </button>
             <div className="grid grid-cols-2 gap-2.5">
               <button
@@ -403,7 +398,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 onClick={onRestart}
                 className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/18 text-xs sm:text-sm font-semibold cursor-pointer"
               >
-                Replay Level 1
+                Replay Level {snapshot.levelId}
               </button>
               <button
                 type="button"
@@ -466,7 +461,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
     );
   }
 
-  // 7. FINAL VICTORY (Level 2 Completed)
+  // 7. FINAL VICTORY (All 5 Levels Completed)
   if (gameState === GameState.FINAL_VICTORY) {
     const b = snapshot.levelScore;
     return (
@@ -475,18 +470,18 @@ export const GameModals: React.FC<GameModalsProps> = ({
           <div className="mx-auto w-14 h-14 rounded-full bg-[#e8b954]/20 border border-[#e8b954]/55 flex items-center justify-center">
             <Trophy className="w-7 h-7 text-[#f3c46b]" />
           </div>
-          <p className="mt-3 text-xs font-semibold text-[#f3c46b]">All Gardens Mastered</p>
+          <p className="mt-3 text-xs font-semibold text-[#f3c46b]">All {TOTAL_LEVELS} Gardens Mastered</p>
           <h2 className="mt-1 text-3xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
             Final Victory!
           </h2>
           <p className="mt-2 text-sm text-[#dcd8c9]">
-            You captured every sharp bonsai silhouette across both miniature terraces before the
-            daylight faded.
+            You captured every sharp bonsai silhouette across all five miniature garden terraces
+            before the daylight faded.
           </p>
 
           <div className="mt-5 rounded-xl bg-black/25 border border-white/10 p-4 text-sm space-y-2 tabular-nums">
             <div className="flex justify-between">
-              <span className="text-[#c7c3b4]">Level 2 Silhouettes</span>
+              <span className="text-[#c7c3b4]">Level {snapshot.levelId} Silhouettes</span>
               <span className="font-mono font-semibold text-white">+{b.captures}</span>
             </div>
             <div className="flex justify-between">
@@ -494,11 +489,11 @@ export const GameModals: React.FC<GameModalsProps> = ({
               <span className="font-mono font-semibold text-emerald-300">+{b.perfectBonuses}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#c7c3b4]">Level 2 Flowers ({snapshot.flowersCollected}/{snapshot.totalFlowers})</span>
+              <span className="text-[#c7c3b4]">Level {snapshot.levelId} Flowers ({snapshot.flowersCollected}/{snapshot.totalFlowers})</span>
               <span className="font-mono font-semibold text-white">+{b.flowers}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#c7c3b4]">Sanctuary Completion Bonus</span>
+              <span className="text-[#c7c3b4]">Grand Peak Completion Bonus</span>
               <span className="font-mono font-semibold text-[#f3c46b]">+{b.levelClearBonus}</span>
             </div>
             <div className="pt-2 border-t border-white/10 flex justify-between text-base font-bold">
@@ -521,7 +516,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 onClick={onRestart}
                 className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/18 text-xs sm:text-sm font-semibold cursor-pointer"
               >
-                Replay Level 2
+                Replay Level {snapshot.levelId}
               </button>
               <button
                 type="button"

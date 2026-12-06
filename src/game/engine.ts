@@ -10,18 +10,41 @@ import {
   FloatingText,
   GameState,
   LevelDefinition,
+  LevelId,
   Particle,
   PlayerState,
   ScoreBreakdown,
+  TOTAL_LEVELS,
   UISnapshot,
 } from './types';
 
 export type SnapshotListener = (snapshot: UISnapshot) => void;
 
+// Safe fallback for environments where CanvasRenderingContext2D.roundRect is unavailable
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    radii?: number | DOMPointInit | Iterable<number | DOMPointInit>
+  ) {
+    const r = typeof radii === 'number' ? radii : Array.isArray(radii) ? Number(radii[0] ?? 0) : 0;
+    const rad = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
+    this.moveTo(x + rad, y);
+    this.arcTo(x + w, y, x + w, y + h, rad);
+    this.arcTo(x + w, y + h, x, y + h, rad);
+    this.arcTo(x, y + h, x, y, rad);
+    this.arcTo(x, y, x + w, y, rad);
+    this.closePath();
+  };
+}
+
 export class BonsaiGameEngine {
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
   private rafId: number | null = null;
+  private resizeObserver: ResizeObserver | null = null;
   private lastTimestamp: number = 0;
 
   private sound = new SoundEngine();
@@ -89,6 +112,11 @@ export class BonsaiGameEngine {
     this.ctx = canvas.getContext('2d');
     this.resizeCanvas();
 
+    if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
+      this.resizeObserver = new ResizeObserver(() => this.resizeCanvas());
+      this.resizeObserver.observe(canvas.parentElement);
+    }
+
     window.addEventListener('resize', this.handleResize);
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
@@ -102,6 +130,10 @@ export class BonsaiGameEngine {
       if (this.rafId !== null) {
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
+      }
+      if (this.resizeObserver) {
+        this.resizeObserver.disconnect();
+        this.resizeObserver = null;
       }
       window.removeEventListener('resize', this.handleResize);
       window.removeEventListener('keydown', this.handleKeyDown);
@@ -162,7 +194,7 @@ export class BonsaiGameEngine {
 
   // --- Public UI Actions ---
 
-  public startLevel(levelId: 1 | 2, carryScore: boolean = false): void {
+  public startLevel(levelId: LevelId, carryScore: boolean = false): void {
     this.sound.unlock();
     this.sound.startMusic();
 
@@ -188,8 +220,8 @@ export class BonsaiGameEngine {
   }
 
   public startNextLevel(): void {
-    if (this.level.id === 1) {
-      this.startLevel(2, true);
+    if (this.level.id < TOTAL_LEVELS) {
+      this.startLevel((this.level.id + 1) as LevelId, true);
     } else {
       this.startLevel(1, false);
     }
@@ -422,7 +454,7 @@ export class BonsaiGameEngine {
 
   // --- Internal Level Setup & Reset ---
 
-  private loadLevelInternal(levelId: 1 | 2): void {
+  private loadLevelInternal(levelId: LevelId): void {
     this.level = createLevel(levelId);
     this.player = createPlayer(this.level.spawn);
     this.timeLeft = this.level.timeLimit;
@@ -912,7 +944,7 @@ export class BonsaiGameEngine {
     this.clearHeldInputs();
     this.spawnBurst(this.level.exitGate.x, this.level.exitGate.y - 60, '#fde68a', 30, 'sparkle');
 
-    if (this.level.id === 1) {
+    if (this.level.id < TOTAL_LEVELS) {
       this.gameState = GameState.LEVEL_COMPLETED;
     } else {
       this.gameState = GameState.FINAL_VICTORY;
@@ -977,6 +1009,11 @@ export class BonsaiGameEngine {
 
   private render(): void {
     if (!this.canvas || !this.ctx) return;
+
+    if (this.canvas.width <= 1 || this.canvas.height <= 1) {
+      this.resizeCanvas();
+      if (this.canvas.width <= 1 || this.canvas.height <= 1) return;
+    }
 
     const shakeMag = this.shakeTime > 0 ? this.shakeIntensity * (this.shakeTime / 0.28) : 0;
     const shakeX = shakeMag > 0 ? (Math.random() - 0.5) * 2 * shakeMag : 0;

@@ -15,9 +15,19 @@ export enum BarrierPhase {
   RED = 'RED',
 }
 
+export type LevelId = 1 | 2 | 3 | 4 | 5;
+export const TOTAL_LEVELS = 5;
+
 export type PlayerAnimState = 'idle' | 'walk' | 'run' | 'jump' | 'fall' | 'land';
 
-export type SilhouetteType = 'windswept_pine' | 'crescent_maple' | 'twin_cedar';
+export type SilhouetteType =
+  | 'windswept_pine'
+  | 'crescent_maple'
+  | 'twin_cedar'
+  | 'weeping_sakura'
+  | 'cascade_juniper'
+  | 'spiral_bamboo'
+  | 'pagoda_pine';
 
 export interface Vec2 {
   x: number;
@@ -123,8 +133,18 @@ export interface Signpost {
   text: string;
 }
 
+export interface LevelSummary {
+  id: LevelId;
+  name: string;
+  subtitle: string;
+  description: string;
+  timeLimit: number;
+  targets: number;
+  difficulty: string;
+}
+
 export interface LevelDefinition {
-  id: 1 | 2;
+  id: LevelId;
   name: string;
   subtitle: string;
   timeLimit: number;
@@ -214,7 +234,7 @@ export interface ScoreBreakdown {
 
 export interface UISnapshot {
   gameState: GameState;
-  levelId: 1 | 2;
+  levelId: LevelId;
   levelName: string;
   score: number;
   levelScore: ScoreBreakdown;

@@ -146,7 +146,7 @@ export function drawBonsaiSilhouette(
       ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
       ctx.fill();
     }
-  } else {
+  } else if (type === 'twin_cedar') {
     // Twin Lantern Cedar — dual vertical cedar spires with tiny garden lantern
     ctx.lineWidth = 7.5;
     ctx.lineCap = 'round';
@@ -190,6 +190,120 @@ export function drawBonsaiSilhouette(
     ctx.lineTo(10, 28);
     ctx.closePath();
     ctx.fill();
+  } else if (type === 'weeping_sakura') {
+    // Graceful weeping cherry blossom with drooping blossom curtains
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-8, 46);
+    ctx.bezierCurveTo(-18, 12, 8, -12, 4, -36);
+    ctx.stroke();
+
+    // Upper blossom dome
+    const dome = [
+      { x: 0, y: -40, r: 22 },
+      { x: -24, y: -30, r: 18 },
+      { x: 24, y: -30, r: 18 },
+      { x: -38, y: -18, r: 13 },
+      { x: 38, y: -18, r: 13 },
+    ];
+    for (const c of dome) {
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Weeping hanging blossom strands
+    ctx.lineWidth = 4.5;
+    for (const sx of [-38, -24, -10, 14, 28, 40]) {
+      const len = sx === -24 || sx === 28 ? 34 : 24;
+      ctx.beginPath();
+      ctx.moveTo(sx, -22);
+      ctx.quadraticCurveTo(sx + (sx < 0 ? -4 : 4), -22 + len * 0.6, sx, -22 + len);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(sx, -22 + len, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (type === 'cascade_juniper') {
+    // Dramatic Kengai cascading bonsai plunging over the pot rim
+    ctx.lineWidth = 8.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-10, 46);
+    ctx.bezierCurveTo(-24, 14, -4, -32, 16, -24);
+    ctx.bezierCurveTo(38, -14, 44, 12, 34, 34);
+    ctx.stroke();
+
+    const pads = [
+      { x: -16, y: -24, rx: 22, ry: 9 },
+      { x: 14, y: -32, rx: 24, ry: 10 },
+      { x: 38, y: -6, rx: 20, ry: 9 },
+      { x: 36, y: 18, rx: 18, ry: 8 },
+      { x: 26, y: 36, rx: 14, ry: 7 },
+    ];
+    for (const p of pads) {
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, p.rx, p.ry, 0.14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (type === 'spiral_bamboo') {
+    // Three sculptural bamboo stalks with crisp leaf clusters
+    const stalks = [
+      { x: -20, topY: -44, bend: -8 },
+      { x: 0, topY: -50, bend: 6 },
+      { x: 20, topY: -36, bend: 12 },
+    ];
+    ctx.lineWidth = 6.5;
+    ctx.lineCap = 'round';
+    for (const s of stalks) {
+      ctx.beginPath();
+      ctx.moveTo(s.x, 46);
+      ctx.quadraticCurveTo(s.x + s.bend, 0, s.x - s.bend * 0.4, s.topY);
+      ctx.stroke();
+    }
+    // Diagonal bamboo leaf blades
+    const leaves = [
+      { x: -32, y: -34, a: -0.55 },
+      { x: -12, y: -44, a: 0.4 },
+      { x: -28, y: -12, a: -0.4 },
+      { x: 10, y: -48, a: 0.5 },
+      { x: -10, y: -26, a: -0.5 },
+      { x: 34, y: -28, a: 0.45 },
+      { x: 26, y: -8, a: 0.35 },
+      { x: 14, y: -18, a: -0.35 },
+    ];
+    for (const lf of leaves) {
+      ctx.save();
+      ctx.translate(lf.x, lf.y);
+      ctx.rotate(lf.a);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 15, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else {
+    // Imperial Pagoda Pine — majestic symmetrical tiered grand master bonsai
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 46);
+    ctx.bezierCurveTo(-12, 20, 12, -8, 0, -48);
+    ctx.stroke();
+
+    // Five sweeping imperial tiers
+    const tiers = [
+      { x: 0, y: -48, rx: 18, ry: 8 },
+      { x: -16, y: -32, rx: 24, ry: 8.5 },
+      { x: 18, y: -22, rx: 25, ry: 8.5 },
+      { x: -20, y: -6, rx: 28, ry: 9.5 },
+      { x: 22, y: 8, rx: 28, ry: 9.5 },
+    ];
+    for (const t of tiers) {
+      ctx.beginPath();
+      ctx.ellipse(t.x, t.y, t.rx, t.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   ctx.restore();

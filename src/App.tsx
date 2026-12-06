@@ -8,13 +8,10 @@ import { GameState, UISnapshot } from './game/types';
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const engineRef = useRef<BonsaiGameEngine | null>(null);
-  const [snapshot, setSnapshot] = useState<UISnapshot | null>(null);
+  const [engine] = useState<BonsaiGameEngine>(() => new BonsaiGameEngine());
+  const [snapshot, setSnapshot] = useState<UISnapshot>(() => engine.getSnapshot());
 
   useEffect(() => {
-    const engine = new BonsaiGameEngine();
-    engineRef.current = engine;
-
     const unsubscribe = engine.subscribe((next) => {
       setSnapshot(next);
     });
@@ -27,11 +24,8 @@ export default function App() {
     return () => {
       unsubscribe();
       unmountCanvas?.();
-      engineRef.current = null;
     };
-  }, []);
-
-  const engine = engineRef.current;
+  }, [engine]);
 
   return (
     <main className="relative w-screen h-screen overflow-hidden bg-[#1a241d]">
