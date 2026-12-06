@@ -1,0 +1,6 @@
+{
+  "name": "Bonsai Aperture",
+  "description": "A miniature Japanese bonsai garden 2D platformer where you leap across terraces, time colour-coded barriers, and adjust camera-iris aperture blades to capture sharp silhouettes before the light fades.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
